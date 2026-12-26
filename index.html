@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefon — M.E.K (Tam Sürüm)</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#04060b;
+  --phone:#090b12;
+  --ink:#f4f6fb;
+  --muted:#8d96ad;
+  --line:rgba(255,255,255,.12);
+  --glass:rgba(255,255,255,.06);
+  --red:#ef4444;
+  --green:#22c55e;
+  --amber:#f59e0b;
+  --wa:#0b141a;
+  --wa-in:#202c33;
+  --wa-out:#005c4b;
+  --fog:0.03;
+  --edge:0;
+  --blackout:0;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body,button,input,textarea{
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='38' viewBox='0 0 30 38'%3E%3Cpath d='M12 2c2.4 0 4.2 1.9 4.2 4.2v12.8l8.1 1.9c2.2.5 3.6 2.6 3.3 4.8l-1.5 8.6c-.3 2-2.1 3.5-4.1 3.5H11c-2.1 0-4-1.5-4.4-3.5L3.4 22.1c-.5-2.2 1-4.4 3.2-4.6l.8-.1V6.2C7.4 3.9 9.5 2 12 2z' fill='%23f2c29b' stroke='%23180f0a' stroke-width='2.2'/%3E%3C/svg%3E") 11 2,auto;
+}
+body{
+  font-family:Figtree,system-ui,-apple-system,sans-serif;
+  background:radial-gradient(circle at 50% 0%,#1a2238,var(--bg) 70%);
+  color:var(--ink);
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:10px;
+  overflow:hidden;
+}
+
+/* Gerilim kenar parlaması ve dinamik buğu / ter katmanı */
+.edge-glow{
+  position:fixed;inset:0;pointer-events:none;z-index:40;
+  box-shadow:inset 0 0 calc(var(--edge)*100px) rgba(239,68,68,calc(var(--edge)*.72));
+  transition:box-shadow .25s ease;
+}
+.fx-layer{
+  position:fixed;inset:0;pointer-events:none;z-index:39;overflow:hidden;
+}
+.fog-overlay{
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 42%,rgba(226,232,240,calc(var(--fog)*.22)),rgba(148,163,184,calc(var(--fog)*.48)));
+  backdrop-filter:blur(calc(var(--fog)*11px));
+  transition:backdrop-filter .6s ease,background .6s ease;
+}
+.fog-patch{
+  position:absolute;border-radius:50%;
+  background:radial-gradient(circle,rgba(241,245,249,calc(var(--fog)*.62)) 0%,rgba(148,163,184,calc(var(--fog)*.20)) 55%,transparent 76%);
+  filter:blur(18px);
+  transition:opacity .7s ease,transform 1.1s ease,left 1.1s ease,top 1.1s ease;
+}
+.sweat-circle{
+  position:absolute;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.88),rgba(125,211,252,.45) 60%,rgba(14,165,233,.12));
+  box-shadow:inset 0 0 3px rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.35);
+  animation:dropCircle var(--dur,3.4s) linear forwards;
+}
+@keyframes dropCircle{
+  0%{transform:translateY(-20px) scale(.6);opacity:0}
+  15%{opacity:.92}
+  85%{opacity:.82}
+  100%{transform:translateY(90dvh) scale(1.08);opacity:0}
+}
+
+/* Telefon gövdesi */
+.phone{
+  position:relative;z-index:2;
+  width:min(394px,96vw);
+  height:min(832px,96dvh);
+  background:var(--phone);
+  border-radius:46px;
+  border:6px solid #1d2232;
+  box-shadow:
+    inset 14px 0 26px -18px rgba(226,168,132,.30),
+    inset -14px 0 26px -18px rgba(226,168,132,.30),
+    0 34px 92px #000e;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.phone.shake{animation:shake .34s}
+@keyframes shake{20%{transform:translateX(-6px)}60%{transform:translateX(6px)}85%{transform:translateX(-3px)}}
+
+.blackout-veil{
+  position:absolute;inset:0;z-index:34;pointer-events:none;
+  background:#020306;opacity:var(--blackout);
+  transition:opacity 1.5s ease;
+}
+.timer-track{
+  position:absolute;top:0;left:0;right:0;height:5px;
+  background:rgba(255,255,255,.08);z-index:30;opacity:0;
+}
+.timer-track.active{opacity:1}
+.timer-fill{
+  height:100%;width:100%;
+  background:linear-gradient(90deg,#22c55e,#4ade80,#a3e635);
+  transform-origin:left center;transform:scaleX(1);
+}
+.statusbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 20px 6px;font-size:12px;font-weight:600;
+  background:rgba(0,0,0,.52);z-index:20;
+}
+.island{width:92px;height:22px;background:#000;border-radius:999px}
+.battery{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.bat-box{width:22px;height:11px;border:1.5px solid #fff;border-radius:3px;padding:1.5px;display:flex;align-items:center}
+.bat-fill{width:100%;height:100%;background:#fff;border-radius:1px;transition:width .25s linear}
+.bat-fill.low{background:var(--red)}
+
+.screen{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.active{display:flex;animation:open .2s ease}
+@keyframes open{from{opacity:0;transform:scale(.97)}}
+
+/* Bildirim Toast */
+.notif{
+  position:absolute;top:10px;left:10px;right:10px;z-index:28;
+  padding:10px 12px;border-radius:16px;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(24,30,46,.96);color:#fff;
+  display:flex;align-items:center;gap:10px;
+  transform:translateY(-170%);visibility:hidden;transition:.24s ease;
+  pointer-events:none;
+}
+.notif.show{transform:none;visibility:visible}
+.notif.bait{border-color:rgba(245,158,11,.8);background:rgba(58,39,10,.96)}
+.notif-ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:16px;flex-shrink:0}
+.notif-body{min-width:0;flex:1}
+.notif-title{font-size:11px;color:var(--muted);font-weight:600}
+.notif.bait .notif-title{color:#fcd34d}
+.notif-txt{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Mod Seçim Ekranı */
+.mode-screen{
+  position:absolute;inset:0;z-index:35;
+  background:radial-gradient(circle at 50% 8%,#1e293b,#06080f 75%);
+  padding:18px 16px 16px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+  overflow-y:auto;
+}
+.mode-screen[hidden]{display:none}
+.mode-cards{display:grid;gap:7px;margin-top:8px}
+.mode-card{
+  text-align:left;padding:10px 13px;border-radius:14px;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);
+  color:#fff;font:inherit;display:flex;justify-content:space-between;align-items:center;
+}
+.mode-card.sel{border-color:var(--green);background:rgba(34,197,94,.16)}
+.mode-card small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.lb-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:7px 10px;border-radius:10px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:11.5px;
+}
+
+/* Ana Ekran */
+.home{
+  padding:20px 15px 12px;
+  background:
+    radial-gradient(circle at 18% 12%,#3b1c5c 0%,transparent 48%),
+    radial-gradient(circle at 86% 78%,#0c433e 0%,transparent 48%),
+    #0b0e17;
+  justify-content:space-between;
+}
+.clock-wrap{text-align:center}
+.clock{font-size:56px;font-weight:700;letter-spacing:-1.5px;line-height:1;font-variant-numeric:tabular-nums}
+.date{color:var(--muted);font-size:12.5px;margin-top:4px}
+.hud{
+  margin-top:9px;display:inline-flex;gap:8px;align-items:center;
+  font-size:11.5px;color:#cbd5e1;
+  background:rgba(255,255,255,.08);border:1px solid var(--line);
+  padding:4px 12px;border-radius:999px;font-variant-numeric:tabular-nums;
+}
+.hud .pill-bait{color:#fcd34d;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px 6px;margin-bottom:12px}
+.app{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  background:none;border:none;color:var(--ink);font:inherit;font-size:10.5px;position:relative;
+}
+.icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-weight:700;font-size:23px;color:#fff}
+.badge{
+  position:absolute;top:-2px;right:6px;width:14px;height:14px;border-radius:50%;
+  background:var(--green);border:2px solid #0b0e17;display:none;
+}
+.app.has-window .badge{display:block;animation:pulse 1s infinite}
+.app.has-bait .badge{display:block;background:var(--amber);animation:pulse .75s infinite}
+@keyframes pulse{50%{transform:scale(1.24)}}
+.dock{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  padding:8px;border-radius:24px;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);
+}
+
+/* WhatsApp */
+.wa{background:var(--wa)}
+.wa-top{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#1f2c34}
+.wa-top-l{display:flex;align-items:center;gap:9px}
+.wa-av{
+  width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(135deg,#0f766e,#1d4ed8);
+  display:grid;place-items:center;font-weight:700;font-size:10px;flex-shrink:0;
+}
+.wa-top b{display:block;font-size:14px}
+.wa-top small{color:#8696a0;font-size:10.5px}
+.wa-top button{
+  background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:5px 10px;font:inherit;font-size:11px;
+}
+.wa-chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:7px;min-height:0}
+.wa-chat>:first-child{margin-top:auto}
+.b{max-width:84%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.38}
+.b.in{align-self:flex-start;background:var(--wa-in)}
+.b.out{align-self:flex-end;background:var(--wa-out)}
+.sys{
+  align-self:center;background:rgba(239,68,68,.16);color:#fca5a5;
+  border:1px solid rgba(239,68,68,.35);padding:5px 11px;border-radius:999px;font-size:11.5px;
+}
+.wa-replies{padding:9px 10px;background:#1f2c34;display:flex;flex-direction:column;gap:6px}
+.wa-replies button{
+  padding:11px 12px;border-radius:11px;border:1px solid var(--line);
+  background:#111b21;color:#fff;font:inherit;font-size:13px;text-align:left;
+}
+.choice-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.choice-row button{text-align:center;font-weight:600}
+
+/* Hint Composer */
+.composer-box{display:flex;flex-direction:column;gap:7px;width:100%}
+.hint-box{
+  font-size:12.5px;color:#bbf7d0;
+  background:rgba(34,197,94,.16);border:1.5px solid rgba(34,197,94,.75);
+  border-radius:11px;padding:8px 11px;display:flex;justify-content:space-between;align-items:center;
+}
+.hint-box.bait{
+  color:#fde68a;background:rgba(245,158,11,.18);border-color:rgba(245,158,11,.85);
+}
+.hint-box.warn{
+  color:#fecaca;background:rgba(239,68,68,.20);border-color:rgba(239,68,68,.85);
+  animation:jit .12s infinite;
+}
+@keyframes jit{50%{transform:translateX(2px)}}
+.hint-box b{color:#fff;font-size:14px}
+.hint-time{font-variant-numeric:tabular-nums;font-weight:700}
+.reply-row{display:flex;gap:7px}
+.reply-row input{
+  flex:1;border:1px solid var(--line);border-radius:11px;padding:10px 12px;
+  background:#111827;color:#fff;font:inherit;font-size:13.5px;
+}
+.reply-row input.err{border-color:var(--red);animation:shake .28s}
+.reply-row button{
+  padding:10px 14px;border-radius:11px;border:0;
+  background:var(--green);color:#052e16;font:inherit;font-weight:700;
+}
+.reply-row button.bait-btn{background:var(--amber);color:#291a03}
+
+/* Genel Uygulama Görünümü */
+.app-top{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 12px;border-bottom:1px solid var(--line);background:rgba(15,18,27,.94);
+}
+.app-top button{
+  background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:5px 11px;font:inherit;font-size:11.5px;
+}
+.app-body{
+  flex:1;padding:13px;display:flex;flex-direction:column;gap:9px;
+  background:#0c0f17;min-height:0;overflow-y:auto;
+}
+.drop{padding:11px 13px;border-radius:14px;background:var(--glass);border:1px solid var(--line)}
+.drop.alert{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.13)}
+.drop.bait{border-color:rgba(245,158,11,.65);background:rgba(245,158,11,.14)}
+.drop.caught{border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.14)}
+.drop small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px}
+.chat-head{
+  display:flex;align-items:center;gap:9px;padding:9px 12px;
+  border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+}
+.dm-thread{
+  display:flex;flex-direction:column;gap:7px;padding:10px;
+  border-radius:15px;border:1px solid var(--line);background:#121724;
+  min-height:140px;max-height:300px;overflow-y:auto;flex:1;
+}
+.dm-bubble{max-width:82%;padding:8px 11px;border-radius:15px;font-size:13px}
+.dm-bubble.in{align-self:flex-start;background:#22293d}
+.dm-bubble.out{align-self:flex-end;background:#3730a3}
+.gal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gal-item{
+  padding:14px 10px;border-radius:14px;border:1px solid var(--line);
+  background:linear-gradient(135deg,#1e293b,#0f172a);text-align:center;font-size:12px;
+}
+
+/* Çağrı Ekranı */
+.call-view{
+  position:absolute;inset:0;z-index:36;display:none;
+  flex-direction:column;align-items:center;justify-content:space-between;
+  padding:64px 20px 40px;
+  background:radial-gradient(circle at 50% 20%,#1b2838,#06080f 75%);
+  text-align:center;
+}
+.call-view.active{display:flex}
+.call-view.harsh{background:radial-gradient(circle at 50% 20%,#3b1119,#06080f 75%)}
+.call-av{
+  width:96px;height:96px;border-radius:50%;
+  background:linear-gradient(135deg,#0f766e,#1e3a8a);
+  display:grid;place-items:center;font-size:24px;font-weight:700;margin:0 auto 10px;
+}
+.call-view.harsh .call-av{background:linear-gradient(135deg,#dc2626,#1e3a8a)}
+.call-quote{
+  font-size:17px;font-weight:700;color:#bbf7d0;margin-top:12px;
+  padding:11px 14px;border-radius:14px;
+  background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.45);
+}
+.call-view.harsh .call-quote{
+  color:#fecaca;background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.45);
+}
+.call-actions{display:flex;gap:24px}
+.call-btn{width:62px;height:62px;border-radius:50%;border:0;color:#fff;font-size:20px}
+.call-end{background:var(--red)}
+.call-ans{background:var(--green)}
+
+/* Oyun Bitti Ekranı */
+.end-overlay{
+  position:absolute;inset:0;z-index:37;display:none;
+  flex-direction:column;justify-content:space-between;gap:12px;
+  padding:22px 18px;background:rgba(6,8,14,.95);overflow-y:auto;
+}
+.end-overlay.active{display:flex}
+
+.homebar{height:24px;display:grid;place-items:center;background:rgba(0,0,0,.45)}
+.homebar button{width:118px;height:4px;border-radius:999px;background:rgba(255,255,255,.55);border:none}
+.key,.field{
+  border:1px solid var(--line);border-radius:13px;padding:10px 12px;
+  background:#1b2030;color:#fff;font:inherit;font-size:13px;
+}
+.key.green{background:#16a34a;border-color:#16a34a}
+.key.red{background:#991b1b;border-color:#ef4444}
+.field{width:100%}
+</style>
+</head>
+<body>
+<div class="edge-glow" aria-hidden="true"></div>
+<div class="fx-layer" id="fxLayer" aria-hidden="true">
+  <div class="fog-overlay"></div>
+</div>
+
+<div class="phone" id="phone">
+  <div class="blackout-veil" id="blackoutVeil"></div>
+  <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
+
+  <div class="statusbar">
+    <span id="clkSmall">06:43</span>
+    <div class="island"></div>
+    <div class="battery">
+      <span>5G</span>
+      <div class="bat-box"><div class="bat-fill" id="batFill"></div></div>
+      <span id="batText">100%</span>
+    </div>
+  </div>
+
+  <div class="screen">
+    <div class="notif" id="notif" aria-hidden="true">
+      <div class="notif-ic" id="notifIc">💬</div>
+      <div class="notif-body">
+        <div class="notif-title" id="notifTitle">M.E.K</div>
+        <div class="notif-txt" id="notifTxt"></div>
+      </div>
+    </div>
+
+    <!-- Mod ve İsim Seçim Ekranı -->
+    <div class="mode-screen" id="modeScreen">
+      <div>
+        <h2 style="font-size:22px">Adını Yaz & Mod Seç</h2>
+        <p style="color:var(--muted);font-size:12px;margin-top:3px">Oyun sonunda çağrıda, sıralamada ve Free Mod'da adın kullanılır.</p>
+        <input class="field" id="playerNameInput" placeholder="Adın ne? (örn: Mehmet)" maxlength="20" style="margin-top:10px">
+        <div class="mode-cards" id="modeCards"></div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:5px">Leaderboard</div>
+        <div id="modeLb" style="display:grid;gap:5px;margin-bottom:10px"></div>
+        <button class="key green" style="width:100%" onclick="startWithMode()">Oyunu Başlat</button>
+      </div>
+    </div>
+
+    <!-- Ana Ekran -->
+    <section class="view home active" id="v-home">
+      <div class="clock-wrap">
+        <div class="clock" id="clkBig">06:43</div>
+        <div class="date" id="dateLbl">Cumartesi, 26 Aralık</div>
+        <div class="hud" id="hud">M.E.K · 0.0s</div>
+      </div>
+      <div>
+        <div class="grid" id="grid"></div>
+        <div class="dock" id="dock"></div>
+      </div>
+    </section>
+
+    <!-- WhatsApp -->
+    <section class="view wa" id="v-wa">
+      <div class="wa-top">
+        <div class="wa-top-l">
+          <button onclick="goHome()">←</button>
+          <div class="wa-av">M.E.K</div>
+          <div><b>M.E.K</b><small id="waStatus">çevrimiçi</small></div>
+        </div>
+        <button onclick="openModeScreen()">Modlar</button>
+      </div>
+      <div class="wa-chat" id="waChat"></div>
+      <div class="wa-replies" id="waReplies"></div>
+    </section>
+
+    <!-- Diğer Uygulamalar -->
+    <section class="view" id="v-app">
+      <div class="app-top">
+        <button onclick="goHome()">← Ana Ekran</button>
+        <b id="appTitle">Uygulama</b>
+        <span id="appMeta" style="color:var(--muted);font-size:11px">aktif</span>
+      </div>
+      <div class="app-body" id="body"></div>
+    </section>
+
+    <!-- Çağrı Ekranı -->
+    <div class="call-view" id="callView">
+      <div>
+        <div class="call-av" id="callAv">EGE</div>
+        <div style="font-size:22px;font-weight:700" id="callName">Ege</div>
+        <div id="callStatus" style="color:#86efac;margin-top:5px;font-size:13px">Arıyor…</div>
+        <div class="call-quote" id="callQuote" hidden></div>
+      </div>
+      <div class="call-actions">
+        <button class="call-btn call-ans" id="callAnswer">✓</button>
+        <button class="call-btn call-end" id="callEnd">✕</button>
+      </div>
+    </div>
+
+    <!-- Oyun Bitti / Leaderboard Overlay -->
+    <div class="end-overlay" id="endOverlay">
+      <div>
+        <small style="color:var(--muted)" id="endSub">Oyun Bitti</small>
+        <h2 style="font-size:24px;margin-top:3px" id="endTitle">Oyun Bitti</h2>
+        <div class="drop alert" id="endQuoteBox" style="margin-top:10px"></div>
+        <div style="font-size:11px;color:var(--muted);margin:12px 0 6px">Leaderboard</div>
+        <div id="endLb" style="display:grid;gap:5px"></div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <button class="key green" onclick="enterFreeMode()">Free Mod'da Devam Et</button>
+        <button class="key" onclick="openModeScreen()">Mod Seçimine Dön</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="homebar"><button aria-label="Ana Ekran" onclick="goHome()"></button></div>
+</div>
+
+<script>
+const MODES = {
+  rahat:    { label:"Rahat",    ms:5600, baseFog:0.03, dropRate:1100, baitChance:0.35, mult:0.8, desc:"Cam gibi başlar, baskı yavaş artar" },
+  normal:   { label:"Normal",   ms:4000, baseFog:0.09, dropRate:650,  baitChance:0.50, mult:1.0, desc:"Dengeli süre, buğu ve bait" },
+  terleten: { label:"Terleten", ms:2500, baseFog:0.17, dropRate:340,  baitChance:0.65, mult:1.4, desc:"Hızlı pencere, yoğun ter ve bait" },
+  kabus:    { label:"Kâbus",    ms:1600, baseFog:0.26, dropRate:180,  baitChance:0.80, mult:2.0, desc:"Acımasız süre, yüksek buğu ve baskı" }
+};
+
+const LINES = ["final düet.", "siktir git.", "baybay.", "hadi eyvallah.", "dosya kapandı.", "bir daha yazma."];
+const REQUIRED_PHRASES = ["ege dur lütfen", "ege dur bi engelleme", "bak konuşalım ege", "son kez dinle"];
+const FAKE_HINTS = ["engelimi kaldır", "tamam barıştık", "hemen gel", "yazıyorum bekle"];
+const CHASE_APPS = ["WhatsApp", "Instagram", "TikTok", "X", "Mesajlar"];
+
+const GRID_APPS = [
+  ["WhatsApp","💬","#1faf5a"],
+  ["Instagram","📸","linear-gradient(45deg,#f58529,#dd2a7b,#515bd4)"],
+  ["TikTok","🎵","#111"],
+  ["X","𝕏","#000"],
+  ["Galeri","🌄","linear-gradient(135deg,#f472b6,#fb923c)"],
+  ["Bildirimler","🔔","#0284c7"],
+  ["Spotify","🎧","#15803d"],
+  ["Notlar","📝","#eab308"],
+  ["Leaderboard","🏆","#6366f1"],
+  ["Saat","⏰","#1e293b"],
+  ["Takvim","📅","#334155"],
+  ["Ayarlar","⚙️","#475569"]
+];
+const DOCK_APPS = [
+  ["Telefon","📞","#22c55e"],
+  ["Mesajlar","✉️","#0ea5e9"],
+  ["Tarayıcı","🧭","#2563eb"],
+  ["Kamera","📷","#334155"]
+];
+const APP_META = Object.fromEntries([...GRID_APPS, ...DOCK_APPS].map(([n, sym, bg]) => [n, {sym, bg}]));
+
+const $ = id => document.getElementById(id);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const norm = s => s.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
+
+let playerName = localStorage.getItem("mek_player_name") || "Oyuncu";
+let selectedMode = "normal";
+let WINDOW_MS = MODES.normal.ms;
+let audioCtx, run = 0;
+let notifTimer, lockTimer, baitHintTimer, barRaf, callTimer, drainTimer, sweatTimer, fogTimer, moodCoolTimer;
+let waPhase = "init", waCompleted = false, gameOver = false, freeMode = false;
+let currentApp = "", activeApp = null, baitApp = null;
+let windowExpiresAt = 0, windowOpenedAt = 0;
+let missed = 0, caughtCount = 0, baitHitCount = 0, bestCatchMs = null, lastEnding = "Kapanış Düeti";
+let battery = 100, elapsedSec = 0, wrongLockUntil = 0;
+let freeMood = 0, freeMutedUntil = 0;
+let dmBoxRef = null, activeTimeEl = null, activeHintEl = null;
+let customTracks = [];
+let alertHistory = [];
+let userNotes = [
+  "Yeşil nokta gerçek hedef, sarı nokta bait.",
+  "Süre dolmadan hint'i birebir yaz.",
+  "Hiçbirine yetişemezsen ekran kararır."
+];
+
+const appState = Object.fromEntries(CHASE_APPS.map(a => [a, {blocked:true, msg:"", targetPhrase:""}]));
+const dmLogs = Object.fromEntries(CHASE_APPS.map(a => [a, []]));
+const waLog = [];
+
+/* Ses sentezi */
+function tone(freq = 660, dur = 0.08, type = "sine"){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.045, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch{}
+}
+
+/* Çağrı ekranı */
+function speakEgeCall(text, harsh = false, onDone = null){
+  $("callView").classList.toggle("harsh", harsh);
+  $("callAv").textContent = "EGE";
+  $("callName").textContent = "Ege";
+  $("callStatus").textContent = "Arıyor…";
+  $("callQuote").textContent = text;
+  $("callQuote").hidden = false;
+  $("callView").classList.add("active");
+  tone(harsh ? 260 : 660, 0.25, harsh ? "sawtooth" : "triangle");
+  try{
+    if ("speechSynthesis" in window){
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "tr-TR"; u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    }
+  }catch{}
+  clearTimeout(callTimer);
+  callTimer = setTimeout(() => {
+    $("callView").classList.remove("active");
+    $("callQuote").hidden = true;
+    if (onDone) onDone();
+  }, 2800);
+}
+
+/* Dinamik buğu + rastgele leke + ter damlaları */
+function buildFogPatches(){
+  const layer = $("fxLayer");
+  layer.querySelectorAll(".fog-patch").forEach(e => e.remove());
+  const count = selectedMode === "kabus" ? 6 : selectedMode === "terleten" ? 5 : 3;
+  for (let i = 0; i < count; i++){
+    const p = document.createElement("div");
+    p.className = "fog-patch";
+    const size = 110 + Math.random() * 140;
+    p.style.width = size + "px";
+    p.style.height = size + "px";
+    p.style.left = (25 + Math.random() * 50) + "%";
+    p.style.top = (10 + Math.random() * 56) + "%";
+    layer.append(p);
+  }
+}
+function computeFogTarget(){
+  if (freeMode) return 0;
+  const base = MODES[selectedMode].baseFog;
+  const missBoost = Math.min(0.28, missed * 0.07);
+  const batBoost = battery <= 20 ? 0.06 : 0;
+  const baitBoost = baitApp ? 0.06 : 0;
+  let urgencyBoost = 0;
+  if (activeApp && windowExpiresAt > Date.now()){
+    const ratio = Math.max(0, (windowExpiresAt - Date.now()) / WINDOW_MS);
+    if (ratio < 0.35) urgencyBoost = (0.35 - ratio) * 0.58;
+  }
+  const jitter = (Math.random() - 0.35) * 0.07;
+  return Math.max(0.02, Math.min(0.76, base + missBoost + batBoost + baitBoost + urgencyBoost + jitter));
+}
+function randomizeFog(){
+  const fogVal = computeFogTarget();
+  document.documentElement.style.setProperty("--fog", fogVal.toFixed(2));
+  let edgeVal = 0;
+  if (!freeMode && activeApp && windowExpiresAt > Date.now()){
+    const ratio = Math.max(0, (windowExpiresAt - Date.now()) / WINDOW_MS);
+    if (ratio < 0.35) edgeVal = Math.min(1, (0.35 - ratio) * 3.0);
+  }
+  if (gameOver) edgeVal = 0.65;
+  document.documentElement.style.setProperty("--edge", edgeVal.toFixed(2));
+  document.querySelectorAll(".fog-patch").forEach(p => {
+    p.style.left = (22 + Math.random() * 52) + "%";
+    p.style.top = (8 + Math.random() * 56) + "%";
+    p.style.transform = `scale(${0.75 + Math.random() * 0.65})`;
+    p.style.opacity = (0.45 + Math.random() * 0.55).toFixed(2);
+  });
+}
+function spawnSweatCircle(){
+  if (freeMode || gameOver) return;
+  const layer = $("fxLayer");
+  const d = document.createElement("div");
+  d.className = "sweat-circle";
+  const sz = 6 + Math.random() * 9;
+  d.style.width = sz + "px";
+  d.style.height = sz + "px";
+  d.style.left = (26 + Math.random() * 48) + "%";
+  d.style.top = (6 + Math.random() * 14) + "%";
+  d.style.setProperty("--dur", (2.3 + Math.random() * 2.2) + "s");
+  layer.append(d);
+  setTimeout(() => d.remove(), 4800);
+}
+function restartFxLoops(){
+  clearInterval(sweatTimer);
+  clearInterval(fogTimer);
+  buildFogPatches();
+  randomizeFog();
+  sweatTimer = setInterval(spawnSweatCircle, MODES[selectedMode].dropRate);
+  fogTimer = setInterval(randomizeFog, 1200);
+}
+
+/* Şarj 100 -> 0 sayacı */
+function updateBattery(){
+  const val = Math.max(0, battery);
+  $("batFill").style.width = val + "%";
+  $("batFill").classList.toggle("low", val <= 20);
+  $("batText").textContent = Math.round(val) + "%";
+}
+function startClockAndBattery(){
+  clearInterval(drainTimer);
+  drainTimer = setInterval(() => {
+    if (freeMode || gameOver) return;
+    elapsedSec += 0.25;
+    battery = Math.max(0, battery - 0.5);
+    updateBattery();
+    syncHud();
+    if (battery <= 0 && !gameOver){
+      clearInterval(drainTimer);
+      finishGameWithEnd(currentApp || "WhatsApp", "şarj bitti", "Şarj Bitti", false);
+    }
+  }, 250);
+}
+
+/* Leaderboard */
+function getLeaderboard(){
+  const saved = JSON.parse(localStorage.getItem("mek_lb") || "[]");
+  const base = [
+    {name:"Rival_TR", mode:"Terleten", score:1420, ending:"Ters Köşe Sonu"},
+    {name:"GeceVardiyasi", mode:"Normal", score:980, ending:"Kapanış Düeti"}
+  ];
+  return [...saved, ...base].sort((a,b) => b.score - a.score).slice(0, 5);
+}
+function saveScore(score, ending){
+  const saved = JSON.parse(localStorage.getItem("mek_lb") || "[]");
+  saved.push({name: playerName, mode: MODES[selectedMode].label, score, ending});
+  localStorage.setItem("mek_lb", JSON.stringify(saved));
+}
+function renderLb(id){
+  const el = $(id);
+  if (!el) return;
+  el.replaceChildren(...getLeaderboard().map((r, i) => {
+    const d = document.createElement("div");
+    d.className = "lb-row";
+    d.innerHTML = `<span>#${i+1} <b>${r.name}</b> · ${r.mode}</span><span>${r.score}p · ${r.ending}</span>`;
+    return d;
+  }));
+}
+
+/* Mod ve isim ekranı */
+function renderModes(){
+  $("playerNameInput").value = playerName;
+  $("modeCards").replaceChildren(...Object.entries(MODES).map(([k, m]) => {
+    const b = document.createElement("button");
+    b.className = "mode-card" + (k === selectedMode ? " sel" : "");
+    b.innerHTML = `<div><b>${m.label}</b><small>${m.desc} · ${(m.ms/1000).toFixed(1)}s · x${m.mult}</small></div><span>${k === selectedMode ? "✓" : ""}</span>`;
+    b.onclick = () => {
+      selectedMode = k;
+      WINDOW_MS = m.ms;
+      restartFxLoops();
+      renderModes();
+    };
+    return b;
+  }));
+  renderLb("modeLb");
+}
+function openModeScreen(){
+  clearTimeout(lockTimer);
+  clearTimeout(baitHintTimer);
+  stopGreenBar();
+  $("endOverlay").classList.remove("active");
+  document.documentElement.style.setProperty("--blackout", "0");
+  renderModes();
+  $("modeScreen").hidden = false;
+}
+function startWithMode(){
+  const inp = $("playerNameInput").value.trim();
+  if (inp) playerName = inp;
+  localStorage.setItem("mek_player_name", playerName);
+  $("modeScreen").hidden = true;
+  $("endOverlay").classList.remove("active");
+  resetAll();
+}
+
+/* Saat */
+function syncClock(){
+  const now = new Date();
+  const hm = now.toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
+  $("clkSmall").textContent = hm;
+  $("clkBig").textContent = hm;
+  $("dateLbl").textContent = now.toLocaleDateString("tr-TR", {weekday:"long", day:"numeric", month:"long"});
+}
+syncClock();
+setInterval(syncClock, 10000);
+
+/* HUD ve pencere kontrolü */
+function isWindowAlive(app){ return !freeMode && waCompleted && !gameOver && activeApp === app && Date.now() < windowExpiresAt; }
+function isBaitAlive(app){ return !freeMode && waCompleted && !gameOver && baitApp === app && baitApp !== activeApp && Date.now() < windowExpiresAt; }
+function syncHud(){
+  const t = elapsedSec.toFixed(1) + "s";
+  if (freeMode) $("hud").textContent = `Free Mod · ${playerName} · ${t}`;
+  else if (!waCompleted) $("hud").textContent = `${MODES[selectedMode].label} · ${playerName} · ${t}`;
+  else if (gameOver) $("hud").textContent = `Bitti · ${playerName} · ${t}`;
+  else if (activeApp && Date.now() < windowExpiresAt){
+    $("hud").innerHTML = `<span>${activeApp}</span>${baitApp ? ` <span class="pill-bait">+ Bait</span>` : ""} · ${t}`;
+  } else $("hud").textContent = `Kaçırılan: ${missed} · ${t}`;
+
+  document.querySelectorAll(".app").forEach(el => {
+    const n = el.getAttribute("aria-label");
+    el.classList.toggle("has-window", isWindowAlive(n));
+    el.classList.toggle("has-bait", isBaitAlive(n));
+  });
+}
+
+function stopGreenBar(){
+  cancelAnimationFrame(barRaf);
+  $("timerTrack").classList.remove("active");
+  $("timerFill").style.transform = "scaleX(0)";
+  activeTimeEl = null;
+  activeHintEl = null;
+}
+function startGreenBar(){
+  stopGreenBar();
+  const track = $("timerTrack"), fill = $("timerFill");
+  track.classList.add("active");
+  let lastSec = -1;
+  function frame(){
+    const remain = Math.max(0, windowExpiresAt - Date.now());
+    fill.style.transform = `scaleX(${remain / WINDOW_MS})`;
+    if (activeTimeEl) activeTimeEl.textContent = `${(remain/1000).toFixed(1)}s`;
+    if (activeHintEl && !activeHintEl.classList.contains("bait")){
+      activeHintEl.classList.toggle("warn", remain < 1200 && remain > 0);
+    }
+    const s = Math.ceil(remain / 500);
+    if (s !== lastSec && remain > 0){ lastSec = s; tone(920, 0.025, "square"); }
+    if (remain > 0 && activeApp && !gameOver && !freeMode) barRaf = requestAnimationFrame(frame);
+    else track.classList.remove("active");
+  }
+  barRaf = requestAnimationFrame(frame);
+}
+
+/* Bildirim + geçmiş */
+function notify(app, text, isBait = false){
+  const n = $("notif"), meta = APP_META[app] || {sym:"💬", bg:"#334155"};
+  n.className = "notif show" + (isBait ? " bait" : "");
+  $("notifIc").style.background = meta.bg;
+  $("notifIc").textContent = meta.sym;
+  $("notifTitle").textContent = isBait ? `Bait · ${app}` : `M.E.K · ${app}`;
+  $("notifTxt").textContent = text;
+  const hm = new Date().toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
+  alertHistory.unshift({time:hm, app, text, isBait});
+  alertHistory = alertHistory.slice(0, 20);
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => n.classList.remove("show"), 2000);
+  tone(isBait ? 380 : 780, 0.09, isBait ? "sawtooth" : "triangle");
+  shakePhone();
+}
+
+function expireActiveWindow(openNext = true){
+  clearTimeout(lockTimer);
+  clearTimeout(baitHintTimer);
+  const expired = activeApp;
+  activeApp = null;
+  baitApp = null;
+  windowExpiresAt = 0;
+  stopGreenBar();
+  if (expired && !gameOver && !freeMode){
+    appState[expired].blocked = true;
+    const endMsg = pick(LINES);
+    if (expired === "WhatsApp"){
+      pushWa("in", endMsg);
+      pushWa("sys", "engellendiniz");
+      $("waStatus").textContent = "engellendiniz";
+    } else {
+      dmLogs[expired].push({side:"in", text:endMsg}, {side:"sys", text:"engellendiniz"});
+    }
+    missed++;
+    randomizeFog();
+    notify(expired, "süre doldu · engellendiniz");
+    if (missed >= 3 && caughtCount === 0){
+      return fadeOutAndEnd("Hiçbirine Yetişemedin", `${playerName}, üçüne de yetişemedin; malsın sen amk.`, true);
+    }
+    if (currentApp === expired) openApp(expired);
+  }
+  syncHud();
+  if (openNext && waCompleted && !gameOver && !freeMode){
+    openBriefWindow(pick(CHASE_APPS.filter(a => a !== expired)));
+  }
+}
+
+function fadeOutAndEnd(reasonTitle, callLine, harsh = true){
+  gameOver = true;
+  lastEnding = reasonTitle;
+  clearInterval(drainTimer);
+  clearTimeout(lockTimer);
+  clearTimeout(baitHintTimer);
+  stopGreenBar();
+  document.documentElement.style.setProperty("--fog", "0.95");
+  document.documentElement.style.setProperty("--blackout", "1");
+  saveScore(50, reasonTitle);
+  setTimeout(() => {
+    speakEgeCall(callLine, harsh, () => {
+      $("endSub").textContent = `${playerName} · Ekran kapandı`;
+      $("endTitle").textContent = reasonTitle;
+      $("endQuoteBox").innerHTML = `<small>Ege → ${playerName}</small><b>"${callLine}"</b>`;
+      renderLb("endLb");
+      $("endOverlay").classList.add("active");
+    });
+  }, 1450);
+}
+
+function openBriefWindow(targetApp){
+  if (!waCompleted || gameOver || freeMode) return;
+  clearTimeout(lockTimer);
+  clearTimeout(baitHintTimer);
+  activeApp = targetApp;
+  const pool = CHASE_APPS.filter(a => a !== targetApp);
+  baitApp = Math.random() < MODES[selectedMode].baitChance ? pick(pool) : null;
+  windowOpenedAt = Date.now();
+  windowExpiresAt = windowOpenedAt + WINDOW_MS;
+  appState[targetApp].blocked = false;
+  appState[targetApp].msg = pick(LINES);
+  appState[targetApp].targetPhrase = pick(REQUIRED_PHRASES);
+  notify(targetApp, appState[targetApp].msg, false);
+  if (baitApp){
+    notify(baitApp, "yazıyor…", true);
+    baitHintTimer = setTimeout(() => {
+      if (!gameOver && !freeMode && baitApp) notify(baitApp, pick(FAKE_HINTS), true);
+    }, Math.min(1100, WINDOW_MS * 0.35));
+  }
+  startGreenBar();
+  randomizeFog();
+  syncHud();
+  lockTimer = setTimeout(() => {
+    if (activeApp === targetApp && !gameOver && !freeMode) expireActiveWindow(true);
+  }, WINDOW_MS);
+}
+
+/* Navigasyon */
+function showView(id){
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  $(id).classList.add("active");
+}
+function goHome(){
+  $("callView").classList.remove("active");
+  clearTimeout(callTimer);
+  if (!freeMode && waCompleted && !gameOver && currentApp && activeApp === currentApp){
+    expireActiveWindow(true);
+  }
+  currentApp = "";
+  dmBoxRef = null;
+  showView("v-home");
+  syncHud();
+}
+
+for (const [box, list, showLabel] of [["grid", GRID_APPS, true], ["dock", DOCK_APPS, false]]){
+  list.forEach(([name, sym, bg]) => {
+    const b = document.createElement("button");
+    b.className = "app";
+    b.setAttribute("aria-label", name);
+    b.innerHTML = `<div class="icon" style="background:${bg}">${sym}</div><span class="badge"></span>${showLabel ? `<span>${name}</span>` : ""}`;
+    b.onclick = () => openApp(name);
+    $(box).append(b);
+  });
+}
+
+/* WhatsApp ve Hint Composer */
+function pushWa(side, text){ waLog.push({side, text}); renderWaLog(); }
+function renderWaLog(){
+  const c = $("waChat");
+  c.replaceChildren(...waLog.map(m => {
+    const d = document.createElement("div");
+    d.className = m.side === "sys" ? "sys" : "b " + m.side;
+    d.textContent = m.text;
+    return d;
+  }));
+  c.scrollTop = c.scrollHeight;
+}
+function buildReplyComposer(appName){
+  const isBait = isBaitAlive(appName);
+  const target = isBait ? pick(FAKE_HINTS) : appState[appName].targetPhrase;
+  const box = document.createElement("div");
+  box.className = "composer-box";
+  const remain = Math.max(0, (windowExpiresAt - Date.now()) / 1000).toFixed(1);
+  box.innerHTML = `<div class="hint-box${isBait ? " bait" : ""}"><span>${isBait ? "Bait Hint" : "Hint"}: <b>${target}</b></span><span class="hint-time">${remain}s</span></div>`;
+  activeHintEl = box.querySelector(".hint-box");
+  activeTimeEl = box.querySelector(".hint-time");
+
+  const row = document.createElement("div");
+  row.className = "reply-row";
+  const inp = document.createElement("input");
+  inp.placeholder = isBait ? "Sahte bildirim..." : "Hint'i birebir yaz…";
+  inp.autocomplete = "off";
+  const btn = document.createElement("button");
+  btn.textContent = "Gönder";
+  if (isBait) btn.classList.add("bait-btn");
+
+  btn.onclick = () => {
+    if (Date.now() < wrongLockUntil) return;
+    if (Date.now() >= windowExpiresAt) return expireActiveWindow(true);
+    if (isBait){
+      baitHitCount++;
+      return finishGameWithEnd(appName, inp.value.trim() || target, "Bait'e Düştün", true);
+    }
+    if (norm(inp.value) !== norm(target)){
+      wrongLockUntil = Date.now() + 350;
+      inp.classList.remove("err"); void inp.offsetWidth; inp.classList.add("err");
+      tone(220, 0.14, "square");
+      return;
+    }
+    caughtCount++;
+    const elapsed = Date.now() - windowOpenedAt;
+    bestCatchMs = bestCatchMs === null ? elapsed : Math.min(bestCatchMs, elapsed);
+    finishGameWithEnd(appName, inp.value.trim(), "Ters Köşe Sonu", false);
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") btn.click(); };
+  row.append(inp, btn);
+  box.append(row);
+  setTimeout(() => inp.focus(), 40);
+  return box;
+}
+
+async function runWaStoryAfterEfendim(){
+  const id = run;
+  waPhase = "chatting";
+  $("waReplies").replaceChildren();
+  pushWa("out", "efendim");
+  await new Promise(r => setTimeout(r, 550)); if (id !== run) return;
+  pushWa("in", `${playerName}, bir şey soracağım`);
+  await new Promise(r => setTimeout(r, 650)); if (id !== run) return;
+  pushWa("in", "aramız bozuk mu");
+  waPhase = "ask";
+  renderWaReplies();
+}
+function triggerWaBlock(choice){
+  const id = run;
+  $("waReplies").replaceChildren();
+  pushWa("out", choice);
+  setTimeout(() => {
+    if (id !== run) return;
+    pushWa("in", choice === "hayır" ? "bilemedin evetti" : "evetti zaten.");
+    setTimeout(() => {
+      if (id !== run) return;
+      waPhase = "done";
+      waCompleted = true;
+      pushWa("sys", "engellendiniz");
+      $("waStatus").textContent = "engellendiniz";
+      renderWaReplies();
+      syncHud();
+      openBriefWindow(pick(CHASE_APPS.filter(a => a !== "WhatsApp")));
+    }, 520);
+  }, 400);
+}
+
+/* Free Mod iğneleyici uzun AI Ege + sinir sayacı */
+function buildSnarkyReply(userText){
+  const t = userText.toLocaleLowerCase("tr-TR");
+  const opener = lastEnding === "Ters Köşe Sonu"
+    ? `${playerName}, o hint'i son saniyede yetiştirmiş olman masadaki dengeleri değiştirmiyor, çünkü `
+    : lastEnding === "Bait'e Düştün"
+    ? `${playerName}, sarı bildirime balıklama atladığın anı unutmadığımı sanıyorsan yanılıyorsun, `
+    : lastEnding === "Hiçbirine Yetişemedin"
+    ? `${playerName}, üç pencereyi de üst üste duvara vurduktan sonra şimdi burada kibarlık araman, `
+    : `${playerName}, şarjın eriyip giderken bile hâlâ son sözü söyleme hevesinde olman, `;
+
+  if (/özür|pardon|affet|lütfen/.test(t)){
+    return opener + "zamanlaması geçmiş bir pişmanlığın en pahalı ve en etkisiz versiyonu gibi duruyor.";
+  }
+  if (/neden|niye|engel|sebep/.test(t)){
+    return opener + "senin o 'ben sadece bir şey soracaktım' perdesinin arkasında sakladığın gürültüden başka bir şey değil.";
+  }
+  if (/selam|naber|nasılsın|merhaba/.test(t)){
+    return opener + "bu saatte hiçbir şey olmamış gibi selam vermen, az önceki kovalamacanın sende en ufak bir iz bırakmadığını gösteriyor.";
+  }
+  return opener + "bu sohbeti kapatmak yerine hâlâ cümle uzatman, Free Mod'un bile senden biraz yorulduğunu hissettiriyor.";
+}
+
+function handleFreeMessage(userText){
+  const clean = userText.trim();
+  if (!clean) return;
+  if (Date.now() < freeMutedUntil){
+    pushWa("sys", "görüldü · şu an yazmak istemiyor");
+    return;
+  }
+  pushWa("out", clean);
+  freeMood++;
+  $("waStatus").textContent = "yazıyor…";
+
+  setTimeout(() => {
+    if (freeMood >= 4){
+      freeMood = 0;
+      freeMutedUntil = Date.now() + 9000;
+      pushWa("in", `${playerName}, yeterince uzattın; şimdi biraz sessizlikte kendi cümlelerinin ağırlığını dinle, ben dönünceye kadar da bu satırda bekle.`);
+      pushWa("sys", "9s soğuma · görüldü");
+      $("waStatus").textContent = "görüldü";
+      clearTimeout(moodCoolTimer);
+      moodCoolTimer = setTimeout(() => { if (freeMode) $("waStatus").textContent = "çevrimiçi"; }, 9000);
+      return;
+    }
+    const reply = buildSnarkyReply(clean);
+    pushWa("in", reply);
+    $("waStatus").textContent = "çevrimiçi";
+  }, 650);
+}
+
+function renderWaReplies(){
+  const r = $("waReplies");
+  r.replaceChildren();
+  if (freeMode){
+    const row = document.createElement("div"); row.className = "reply-row";
+    const inp = document.createElement("input"); inp.placeholder = `Free Mod: ${playerName}, Ege'ye yaz…`;
+    const btn = document.createElement("button"); btn.textContent = "Gönder";
+    btn.onclick = () => { if (!inp.value.trim()) return; handleFreeMessage(inp.value); inp.value = ""; };
+    inp.onkeydown = e => { if (e.key === "Enter") btn.click(); };
+    row.append(inp, btn); r.append(row); return;
+  }
+  if (waPhase === "init"){
+    const b = document.createElement("button"); b.textContent = "efendim"; b.onclick = runWaStoryAfterEfendim; r.append(b);
+  } else if (waPhase === "ask"){
+    const row = document.createElement("div"); row.className = "choice-row";
+    ["evet","hayır"].forEach(c => {
+      const b = document.createElement("button"); b.textContent = c; b.onclick = () => triggerWaBlock(c); row.append(b);
+    });
+    r.append(row);
+  } else if (waPhase === "done" && (isWindowAlive("WhatsApp") || isBaitAlive("WhatsApp"))){
+    r.append(buildReplyComposer("WhatsApp"));
+  }
+}
+function openWA(){
+  currentApp = "WhatsApp";
+  showView("v-wa");
+  if (freeMode){ renderWaReplies(); return; }
+  if (!waLog.length){ pushWa("in", `${playerName}, bi bakar mısın`); renderWaReplies(); return; }
+  if (waCompleted && activeApp === "WhatsApp" && Date.now() >= windowExpiresAt) return expireActiveWindow(true);
+  renderWaReplies();
+}
+
+/* Oyun Sonu */
+async function finishGameWithEnd(appName, userText, ending, harsh){
+  const id = run;
+  gameOver = true;
+  lastEnding = ending;
+  activeApp = null;
+  baitApp = null;
+  windowExpiresAt = 0;
+  clearTimeout(lockTimer);
+  clearTimeout(baitHintTimer);
+  clearInterval(drainTimer);
+  stopGreenBar();
+  syncHud();
+
+  const speedBonus = bestCatchMs ? Math.max(100, Math.round(420000 / bestCatchMs)) : 120;
+  const score = Math.max(50, Math.round((600 + speedBonus - missed * 100 - baitHitCount * 80) * MODES[selectedMode].mult));
+  saveScore(score, ending);
+
+  if (appName === "WhatsApp") pushWa("out", userText);
+  else dmLogs[appName].push({side:"out", text:userText});
+
+  const seq = ending === "Ters Köşe Sonu"
+    ? [`vay ${playerName}, hint'i tutturdun.`, "ama final değişmez.", "engellendiniz"]
+    : ending === "Bait'e Düştün"
+    ? [`${playerName}, sahte bildirime atladın.`, "final düet.", "engellendiniz"]
+    : [`${playerName}, şarjın bitti.`, "dosya kapandı.", "engellendiniz"];
+
+  for (const step of seq){
+    if (id !== run) return;
+    if (appName === "WhatsApp") pushWa(step.includes("engel") ? "sys" : "in", step);
+    else dmLogs[appName].push({side:step.includes("engel") ? "sys" : "in", text:step});
+    notify(appName, step, ending === "Bait'e Düştün");
+    await new Promise(r => setTimeout(r, 520));
+  }
+
+  document.documentElement.style.setProperty("--fog", "0.86");
+  const callLine = ending === "Ters Köşe Sonu"
+    ? `tamam ${playerName}, son kez dinledim. ama bu dosya kapandı.`
+    : ending === "Bait'e Düştün"
+    ? `sarı noktaya niye atladın ${playerName}?`
+    : `şarjın bitti ${playerName}, kaçtın sandın.`;
+
+  speakEgeCall(callLine, harsh, () => {
+    $("endSub").textContent = `${playerName} · Son: ${ending} · ${score}p`;
+    $("endTitle").textContent = ending === "Ters Köşe Sonu" ? "Ters Köşe — Oyun Bitti" : "Oyun Bitti";
+    $("endQuoteBox").innerHTML = `<small>Ege → ${playerName}</small><b>"${callLine}"</b>`;
+    renderLb("endLb");
+    $("endOverlay").classList.add("active");
+  });
+}
+
+function enterFreeMode(){
+  freeMode = true;
+  gameOver = false;
+  freeMood = 0;
+  freeMutedUntil = 0;
+  $("endOverlay").classList.remove("active");
+  clearInterval(sweatTimer);
+  clearInterval(fogTimer);
+  document.documentElement.style.setProperty("--fog", "0");
+  document.documentElement.style.setProperty("--edge", "0");
+  document.documentElement.style.setProperty("--blackout", "0");
+  $("fxLayer").querySelectorAll(".sweat-circle,.fog-patch").forEach(e => e.remove());
+  $("waStatus").textContent = "çevrimiçi";
+  pushWa("in", `${playerName}, madem Free Mod'a geçtin; o zaman az önceki sahneleri bir de benim gözümden dinle.`);
+  syncHud();
+  openWA();
+}
+
+$("callAnswer").onclick = () => { $("callStatus").textContent = "Bağlandı"; };
+$("callEnd").onclick = () => {
+  clearTimeout(callTimer);
+  window.speechSynthesis?.cancel();
+  $("callView").classList.remove("active");
+  $("callQuote").hidden = true;
+};
+
+function renderDmOnly(appName){
+  if (!dmBoxRef) return;
+  dmBoxRef.replaceChildren(...dmLogs[appName].map(m => {
+    const d = document.createElement("div");
+    d.className = m.side === "sys" ? "sys" : "dm-bubble " + m.side;
+    d.textContent = m.text;
+    return d;
+  }));
+  dmBoxRef.scrollTop = dmBoxRef.scrollHeight;
+}
+
+/* Uygulamalar */
+function openApp(name){
+  if (name === "WhatsApp") return openWA();
+  currentApp = name;
+  $("appTitle").textContent = name;
+  $("appMeta").textContent = freeMode ? "free" : isBaitAlive(name) ? "bait" : "aktif";
+  const body = $("body");
+  body.replaceChildren();
+  showView("v-app");
+
+  if (name === "Leaderboard"){
+    const lb = document.createElement("div"); lb.id = "inLb"; lb.style.display = "grid"; lb.style.gap = "6px";
+    const clr = document.createElement("button"); clr.className = "key red"; clr.textContent = "Skorları Sıfırla";
+    clr.onclick = () => { localStorage.removeItem("mek_lb"); renderLb("inLb"); };
+    body.append(lb, clr);
+    renderLb("inLb");
+    return;
+  }
+  if (name === "Bildirimler"){
+    if (!alertHistory.length){
+      const d = document.createElement("div"); d.className = "drop"; d.innerHTML = `<small>Geçmiş</small>Henüz bildirim yok.`; body.append(d); return;
+    }
+    alertHistory.forEach(a => {
+      const d = document.createElement("div"); d.className = "drop" + (a.isBait ? " bait" : "");
+      d.innerHTML = `<small>${a.time} · ${a.app}${a.isBait ? " (Bait)" : ""}</small><b>${a.text}</b>`;
+      body.append(d);
+    });
+    return;
+  }
+  if (name === "Spotify"){
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "audio/*"; inp.multiple = true; inp.className = "field";
+    const audio = document.createElement("audio"); audio.controls = true; audio.style.width = "100%";
+    const list = document.createElement("div"); list.style.display = "grid"; list.style.gap = "6px";
+    const draw = () => list.replaceChildren(...customTracks.map(t => {
+      const b = document.createElement("button"); b.className = "key"; b.textContent = `▶ ${t.name}`;
+      b.onclick = () => { audio.src = t.url; audio.play(); }; return b;
+    }));
+    inp.onchange = () => { customTracks = [...inp.files].map(f => ({name:f.name, url:URL.createObjectURL(f)})); draw(); };
+    body.append(inp, audio, list); draw(); return;
+  }
+  if (name === "Notlar"){
+    const row = document.createElement("div"); row.className = "reply-row";
+    const inp = document.createElement("input"); inp.placeholder = "Yeni not ekle…";
+    const btn = document.createElement("button"); btn.textContent = "Ekle";
+    const list = document.createElement("div"); list.style.display = "grid"; list.style.gap = "7px";
+    const draw = () => list.replaceChildren(...userNotes.map((t, i) => {
+      const d = document.createElement("div"); d.className = "drop";
+      d.style.display = "flex"; d.style.justifyContent = "space-between"; d.style.alignItems = "center";
+      d.innerHTML = `<span>${t}</span>`;
+      const del = document.createElement("button"); del.className = "key"; del.style.padding = "4px 8px"; del.textContent = "Sil";
+      del.onclick = () => { userNotes.splice(i, 1); draw(); };
+      d.append(del); return d;
+    }));
+    btn.onclick = () => { if (!inp.value.trim()) return; userNotes.unshift(inp.value.trim()); inp.value = ""; draw(); };
+    row.append(inp, btn); body.append(row, list); draw(); return;
+  }
+  if (name === "Galeri"){
+    const g = document.createElement("div"); g.className = "gal-grid";
+    [["06:14 Ekran","Buğu yokken"],["Son Mesaj","engellendiniz"],["Mod Testi","Kâbus x2"],["Gizli Not","Sarıya basma"]]
+      .forEach(([t, s]) => { const d = document.createElement("div"); d.className = "gal-item"; d.innerHTML = `<b>${t}</b><div style="color:var(--muted);margin-top:4px">${s}</div>`; g.append(d); });
+    body.append(g); return;
+  }
+  if (name === "Telefon"){
+    const b = document.createElement("button"); b.className = "key green"; b.textContent = "📞 Ege'yi Ara";
+    b.onclick = () => speakEgeCall(freeMode ? `selam ${playerName}, free moddasın.` : `${playerName}, son kez dinle.`, false);
+    body.append(b); return;
+  }
+  if (name === "Ayarlar"){
+    const d = document.createElement("div"); d.className = "drop";
+    d.innerHTML = `<small>Durum</small><b>Oyuncu: ${playerName} · Mod: ${MODES[selectedMode].label} · Şarj: ${Math.round(battery)}%</b>`;
+    const m = document.createElement("button"); m.className = "key green"; m.textContent = "Mod ve İsim Ekranını Aç"; m.onclick = openModeScreen;
+    body.append(d, m); return;
+  }
+  if (!CHASE_APPS.includes(name)){
+    const d = document.createElement("div"); d.className = "drop"; d.innerHTML = `<small>${name}</small><b>${new Date().toLocaleString("tr-TR")}</b>`;
+    body.append(d); return;
+  }
+
+  if (freeMode){
+    const ok = document.createElement("div"); ok.className = "drop caught"; ok.innerHTML = `<small>Free Mod</small><b>Serbest takılma aktif (${playerName})</b>`;
+    body.append(ok);
+    dmBoxRef = document.createElement("div"); dmBoxRef.className = "dm-thread"; body.append(dmBoxRef); renderDmOnly(name);
+    const row = document.createElement("div"); row.className = "reply-row";
+    const inp = document.createElement("input"); inp.placeholder = "Mesaj yaz…";
+    const btn = document.createElement("button"); btn.textContent = "Gönder";
+    btn.onclick = () => { if (!inp.value.trim()) return; dmLogs[name].push({side:"out", text:inp.value.trim()}); inp.value = ""; renderDmOnly(name); };
+    inp.onkeydown = e => { if (e.key === "Enter") btn.click(); };
+    row.append(inp, btn); body.append(row); return;
+  }
+
+  if (waCompleted && activeApp && Date.now() >= windowExpiresAt) return expireActiveWindow(true);
+  const head = document.createElement("div"); head.className = "chat-head";
+  head.innerHTML = `<div class="wa-av">M.E.K</div><div><b>M.E.K</b><div style="font-size:10.5px;color:var(--muted)">${isWindowAlive(name) ? "çevrimiçi" : isBaitAlive(name) ? "yazıyor… (bait)" : "engellendiniz"}</div></div>`;
+  body.append(head);
+
+  if (isWindowAlive(name)){
+    const d = document.createElement("div"); d.className = "drop caught";
+    d.innerHTML = `<small>Süre dolmadan hint'i yaz</small><b>${appState[name].msg}</b>`;
+    body.append(d, buildReplyComposer(name));
+  } else if (isBaitAlive(name)){
+    const d = document.createElement("div"); d.className = "drop bait";
+    d.innerHTML = `<small>Dikkat — Sahte Bildirim</small><b>${pick(FAKE_HINTS)}</b>`;
+    body.append(d, buildReplyComposer(name));
+  } else if (waCompleted){
+    const d = document.createElement("div"); d.className = "drop alert";
+    d.innerHTML = `<small>${name} · M.E.K</small><b>engellendiniz</b>`;
+    body.append(d);
+  }
+  dmBoxRef = document.createElement("div"); dmBoxRef.className = "dm-thread"; body.append(dmBoxRef); renderDmOnly(name);
+}
+
+function shakePhone(){
+  const p = $("phone");
+  p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake");
+}
+
+function resetAll(){
+  run++;
+  clearTimeout(lockTimer); clearTimeout(baitHintTimer); clearTimeout(callTimer); clearTimeout(moodCoolTimer); stopGreenBar();
+  WINDOW_MS = MODES[selectedMode].ms;
+  waLog.length = 0; waPhase = "init"; waCompleted = false; gameOver = false; freeMode = false;
+  activeApp = null; baitApp = null; windowExpiresAt = 0;
+  missed = 0; caughtCount = 0; baitHitCount = 0; bestCatchMs = null; lastEnding = "Kapanış Düeti";
+  freeMood = 0; freeMutedUntil = 0;
+  battery = 100; elapsedSec = 0;
+  document.documentElement.style.setProperty("--blackout", "0");
+  document.documentElement.style.setProperty("--edge", "0");
+  CHASE_APPS.forEach(a => { appState[a].blocked = true; dmLogs[a].length = 0; });
+  updateBattery();
+  restartFxLoops();
+  startClockAndBattery();
+  syncHud();
+  openWA();
+}
+
+renderModes();
+buildFogPatches();
+startClockAndBattery();
+</script>
+</body>
+</html>
